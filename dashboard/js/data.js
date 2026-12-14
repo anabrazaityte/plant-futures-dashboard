@@ -37,9 +37,29 @@ const DATA = (() => {
   /* ------------------------------------------------------------------ */
   const VENDORS = VENDOR_ROWS.map(v => ({ ...v }));
 
-  /* institution-wide baseline from real menu-share data (unweighted mean) */
-  const BASELINE_VEG_SHARE = 100 * VENDORS.reduce((s, v) => s + (v.vegShare != null ? v.vegShare : 0), 0) / VENDORS.length;
-  const BASELINE_VEGAN_SHARE = 100 * VENDORS.reduce((s, v) => s + (v.veganShare != null ? v.veganShare : 0), 0) / VENDORS.length;
+  /* institution-wide baseline from real menu-share data (unweighted mean, 0-100%) */
+  const BASELINE_VEG_SHARE = VENDORS.reduce((s, v) => s + (v.vegShare != null ? v.vegShare : 0), 0) / VENDORS.length;
+  const BASELINE_VEGAN_SHARE = VENDORS.reduce((s, v) => s + (v.veganShare != null ? v.veganShare : 0), 0) / VENDORS.length;
+  const COFFEE_VENDOR_COUNT = VENDORS.filter(v => v.track === 'coffee').length;
+
+  const PARTICIPATION_STATUSES = {
+    participating:     { label: 'Participating',     cls: 'green' },
+    discussion:        { label: 'In discussion',     cls: 'amber' },
+    not_participating: { label: 'Not participating', cls: 'gray' }
+  };
+
+  /* Per-vendor roadmap milestones (tailored by track; linked KPIs auto-sync to the Roadmap tab) */
+  const VENDOR_MILESTONES = [
+    { id: 'contracts',    phase: 'phase1', label: 'Contract reviewed & approval path confirmed', tracks: ['restaurant', 'coffee'], syncKpi: ['phase1', 'contracts'] },
+    { id: 'leads',        phase: 'phase1', label: 'Sustainability lead named',                   tracks: ['restaurant', 'coffee'], syncKpi: ['phase1', 'leads'] },
+    { id: 'targets',      phase: 'phase1', label: 'Vendor targets set',                          tracks: ['restaurant', 'coffee'], syncKpi: ['phase1', 'targets'] },
+    { id: 'toolkits',     phase: 'phase1', label: 'Toolkit / SOP received',                      tracks: ['restaurant', 'coffee'], syncKpi: ['phase1', 'toolkits'] },
+    { id: 'pilotVendors', phase: 'phase2', label: 'Participating in pilot',                      tracks: ['restaurant', 'coffee'], syncKpi: ['phase2', 'pilotVendors'] },
+    { id: 'staffTrained', phase: 'phase2', label: 'Staff trained on plant-forward offerings',    tracks: ['restaurant', 'coffee'], syncKpi: null },
+    { id: 'milkDefault',  phase: 'phase2', label: 'Plant-based milk default active',             tracks: ['coffee'],               syncKpi: ['milk', 'pb-default'] },
+    { id: 'dishesTested', phase: 'phase2', label: 'New plant-based dishes tested & finalized',   tracks: ['restaurant'],           syncKpi: null },
+    { id: 'launched',     phase: 'phase3', label: 'Changes launched on schedule',                tracks: ['restaurant', 'coffee'], syncKpi: ['phase3', 'launched'] }
+  ];
 
   /* group metadata for display (keyed by vendor.group) */
   const GROUP_META = {
@@ -78,10 +98,10 @@ const DATA = (() => {
         pillars: 'All vendors',
         desc: 'Communicate expectations, review contracts, appoint sustainability leads, and establish baselines needed to measure progress.',
         kpis: [
-          { id: 'contracts',    label: 'Vendor contracts reviewed (franchise approval paths confirmed)', metric: '# vendors', target: 35 },
-          { id: 'leads',        label: 'Vendors with a named sustainability lead',                       metric: '# vendors', target: 35 },
-          { id: 'targets',      label: 'Vendors with targets set',                                       metric: '# vendors', target: 35 },
-          { id: 'toolkits',     label: 'Vendor toolkits / SOPs distributed to each vendor',              metric: '# vendors', target: 35 },
+          { id: 'contracts',    label: 'Vendor contracts reviewed (franchise approval paths confirmed)', metric: '# vendors', target: 35, syncedFrom: 'contracts' },
+          { id: 'leads',        label: 'Vendors with a named sustainability lead',                       metric: '# vendors', target: 35, syncedFrom: 'leads' },
+          { id: 'targets',      label: 'Vendors with targets set',                                       metric: '# vendors', target: 35, syncedFrom: 'targets' },
+          { id: 'toolkits',     label: 'Vendor toolkits / SOPs distributed to each vendor',              metric: '# vendors', target: 35, syncedFrom: 'toolkits' },
           { id: 'report-lead',  label: 'Institution reporting lead named',                               metric: 'checkbox',  target: 1 }
         ]
       },
@@ -92,7 +112,7 @@ const DATA = (() => {
         pillars: 'Coffee shops (2H 2027) \u00b7 Restaurants (planning 2H 2027, training 1H 2028, recipe testing by 2H 2028)',
         desc: 'Enact the coffee-shop plant-based milk default; pilot vendors, train staff with tastings, and test new dishes in small batches.',
         kpis: [
-          { id: 'pilotVendors',  label: 'Vendors participating in the pilot (by track)',                metric: '# vendors', target: 35 },
+          { id: 'pilotVendors',  label: 'Vendors participating in the pilot (by track)',                metric: '# vendors', target: 35, syncedFrom: 'pilotVendors' },
           { id: 'staff',         label: 'Staff trained',                                                 metric: '# staff',   target: null },
           { id: 'dishes',        label: 'New plant-based dishes tested & finalized for rollout',         metric: '# dishes',  target: null }
         ]
@@ -104,7 +124,7 @@ const DATA = (() => {
         pillars: 'All vendors (incl. any coffee shops not yet on board)',
         desc: 'Roll changes out institution-wide with coordinated promotion and rotating featured vendors.',
         kpis: [
-          { id: 'launched',      label: 'Vendors that launched changes on schedule',                     metric: '# vendors', target: 35 },
+          { id: 'launched',      label: 'Vendors that launched changes on schedule',                     metric: '# vendors', target: 35, syncedFrom: 'launched' },
           { id: 'items',         label: 'New plant-based items launched',                                metric: '# items',   target: null }
         ]
       }
@@ -115,7 +135,7 @@ const DATA = (() => {
         id: 'milk', name: 'Plant-based milk KPIs', emoji: '\u2615',
         desc: 'Baselines for plant-based milk use to be established in Phase 1.',
         kpis: [
-          { id: 'pb-default',        label: 'Vendors with a plant-based milk default',                          metric: '# vendors' },
+          { id: 'pb-default',        label: 'Vendors with a plant-based milk default',                          metric: '# vendors', target: COFFEE_VENDOR_COUNT, syncedFrom: 'milkDefault' },
           { id: 'keep-default',      label: 'Customer orders that keep the default plant-based milk choice',    metric: '% orders' },
           { id: 'pb-milk-share',     label: 'Plant-based milk share of all milk drinks, against baseline',      metric: '% drinks' },
           { id: 'liters-replaced',   label: 'Liters of dairy milk replaced by plant-based milk',                metric: 'L' },
@@ -176,7 +196,8 @@ const DATA = (() => {
   ];
 
   return {
-    GOALS, VENDORS, BASELINE_VEG_SHARE, BASELINE_VEGAN_SHARE, GROUP_META,
+    GOALS, VENDORS, BASELINE_VEG_SHARE, BASELINE_VEGAN_SHARE, COFFEE_VENDOR_COUNT,
+    PARTICIPATION_STATUSES, VENDOR_MILESTONES, GROUP_META,
     EMISSION_FACTORS, MILKS, ROADMAP, SOURCES
   };
 })();

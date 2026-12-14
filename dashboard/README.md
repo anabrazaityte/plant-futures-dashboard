@@ -1,97 +1,46 @@
-# Institutional Institutional 2030 Goals & Implementation Roadmap Dashboard
+# Institutional 2030 Goals & Implementation Roadmap Dashboard
 
-An interactive, self-contained web dashboard supporting the institutional feasibility report and the
-implementation strategy for the two 2030 goals:
+An interactive, self-contained KPI tracker supporting the institutional feasibility report and the implementation strategy for two 2030 goals:
 
 > **+30% plant-based options** and **−25% food-related emissions** by 2030.
 
-The dashboard is built on the **real client data** supplied in `dashboard/data/` (original spreadsheets and
-PDF are kept in a private working copy only — never published) plus the values embedded in
-`js/vendor-data.js` and `js/emission-data.js`, and lets the institution track progress along the roadmap
-and toward the 2030 goals.
-
-Built with **no build step and no dependencies at runtime** — everything (Chart.js included) is vendored
-locally, so the dashboard runs fully offline by opening `index.html` in any modern browser.
+Built with **no build step and no runtime dependencies** — everything (Chart.js included) is vendored locally, so the dashboard runs fully offline by opening `index.html` or publishing the `dashboard/` folder on any static web host. See `../HOSTING_GUIDE.md` for full deployment and customization steps.
 
 ---
 
 ## Quick start
 
-```
+```bash
 cd dashboard
-python3 -m http.server 8000     # optional; a server avoids localStorage quirks in some browsers
-# open http://localhost:8000   (or just double-click index.html)
+python3 -m http.server 8000     # recommended for local use
+# open http://localhost:8000   (or double-click index.html)
 ```
 
-- **Print / PDF** — use the button in the top bar (or Ctrl/Cmd+P). The sidebar is hidden in print output.
-- **State persistence** — your inputs (measured vendor shares, roadmap KPI progress, emissions baseline/current)
-  are saved to the browser's `localStorage` and restored on next load.
+- **Save / Load backup** — download or restore a `.json` progress snapshot from the top bar to back up your work or share updates across computers.
+- **Print / PDF** — use the button in the top bar (or Ctrl/Cmd+P). Navigation and controls hide automatically in print output.
+- **Auto-save** — edits persist automatically in the browser's `localStorage`.
 
-## VIEWS
+## Views
 
 | View | What it does |
 |---|---|
-| **Overview** | 2030 goals at a glance: institution-wide baseline plant-based menu share, the +30% target share, emissions tracking, roadmap overall progress, plant share by establishment type, highest-impact food categories, and a clickable reporting timeline. |
-| **Vendors** | All 35 real vendors (names removed). Filter by service type, sort/rank by plant-based or vegan share, toggle the vegetarian/vegan menu options shown, and record each vendor's current share with a clearly-labelled slider that feeds the institution goal. |
-| **Roadmap** | Baselines/targets/reporting at the top, a clickable timeline that marks the current year, the three phases (each KPI row has editable **Now** and **Target**), and all cross-cutting KPI groups as interactive trackers. |
-| **Emissions & data** | Emission-factor chart + per-liter milk comparison, an editable baseline→current tracker toward −25%, the full factor table, methodology/caveats, and references. |
-
-## Data
-
-- **Vendors** — 35 vendors from `Client_VendorsList_PlantFutures_FY27-Updated.xlsx` (kept private). Plant-based =
-  vegan only; baseline vegan menu share ≈ **9.1%** (target ≈ **11.8%**); 7 vendors on the coffee-shop track.
-  Machine-readable in `js/vendor-data.js`.
-- **Emission factors** — North America factors from `N_America_Emission_Factors.xlsx` (kept private). WRI
-  Coolfood Pledge Calculator NA, underlying Poore & Nemecek (2018) regional averages. Headline metric:
-  **supply-chain total** (kg CO₂e / kg food). Machine-readable in `js/emission-data.js`.
-- **Roadmap** — `Implementation_roadmap.pdf` (kept private). Three phases (2027 → 2030) and the KPI
-  framework, encoded in `js/data.js` (`DATA.ROADMAP`).
-
-## Live site
-
-Published to GitHub Pages (auto-deploys on every push to `main`):
-
-**https://anabrazaityte.github.io/plant-futures-dashboard/**
-
-## Methodology (transparent + editable)
-
-- **Options goal** — baseline plant-based menu share from the vendor list; target = baseline × 1.30 (+30%
-  relative increase). Current share is the mean of each vendor's *recorded current* share slider.
-- **Emissions goal** — the institution enters baseline-year and current annual kg CO₂e (measured in Phase 1 per
-  the roadmap); progress toward −25%.
-- **Roadmap progress** — per-KPI counts are entered manually each reporting period; phase progress is the
-  average % of target over the target-based KPIs in that phase.
-- **Emission factors** — displayed as the source workbook reports them (supply-chain total headline; sLUC
-  separate). The dashboard does not model total annual emissions until the baseline is measured.
+| **Overview** | 2030 goals at a glance: baseline vegan menu share, +30% target, emissions progress, roadmap completion, plant-based share by establishment type, highest-impact food categories, and a clickable reporting timeline. |
+| **Vendors** | All 35 vendors (anonymized). Filter by service type or participation status, sort by share or roadmap progress, record current vegan menu share, and **click any vendor card** to open its detail drawer (participation status, per-vendor roadmap checklist, dated changes log, and setup/capacity profile). |
+| **Roadmap** | Clickable 2026–2030 timeline, three implementation phases, and five cross-cutting KPI groups. Vendor-count KPIs roll up automatically from individual vendor roadmaps in the Vendors tab. |
+| **Emissions & data** | Clarified Baseline → 2030 Target (−25%) tracker with editable baseline year and metric-ton / kg toggle, milk per-liter comparison, high-impact menu swap cards, a plain-language **Food footprint guide** with a **Simple / Technical data** toggle, methodology, and references. |
 
 ## Project structure
 
-```
+```text
 dashboard/
-  index.html              # app shell
-  css/styles.css          # design system
-  js/vendor-data.js       # real vendor rows (values from private Client_VendorsList_PlantFutures_FY27-Updated.xlsx)
-  js/emission-data.js     # real emission factors (values from private N_America_Emission_Factors.xlsx)
-  js/data.js              # goals, baselines, roadmap phases & KPIs, sources
-  js/calc.js              # calculation helpers (pure functions)
+  index.html              # app shell, topbar actions & vendor detail drawer host
+  css/styles.css          # design system (Acterra olive/green palette)
+  js/vendor-data.js       # 35 vendor rows (anonymized)
+  js/emission-data.js     # 31 North America emission factors (WRI Coolfood)
+  js/data.js              # goals, milestones, roadmap phases & KPIs, sources
+  js/calc.js              # pure calculation helpers
   js/charts.js            # Chart.js helpers
-  js/app.js               # views, state, interactions
+  js/app.js               # views, state, drawer, sync, backup export/import
   lib/chart.umd.min.js    # vendored Chart.js (offline)
   data/                   # private client sources (.gitignored — never published)
 ```
-
-To regenerate the two data files from the spreadsheets, run `python3 /tmp/kilo/gen_data.py` (requires
-`pandas` + `openpyxl`) and refresh this project's copy.
-
-## Testing
-
-The dashboard is validated with a headless jsdom smoke test (all views render, roadmap KPI edits and
-vendor current-share edits recalculate, re-rendering is error-free). Run it with the Node binary:
-
-```
-/tmp/kilo/nodeenv/bin/node /tmp/kilo/jstest/smoke.js
-```
-
----
-
-*Companion tool for the institutional plant-forward feasibility report.*

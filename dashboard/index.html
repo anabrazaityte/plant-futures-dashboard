@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/styles.css?v=6" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌱</text></svg>" />
 </head>
 <body>
@@ -32,16 +32,35 @@
       <div class="nav-label">Dashboard</div>
       <nav class="nav" id="main-nav"></nav>
 
-      <div class="sidebar-foot"><span id="brand-year"></span></div>
+      <div class="sidebar-foot">
+        <div class="flex-between" style="gap:6px">
+          <span id="brand-year"></span>
+          <span class="tip-wrap tip-up">
+            <button type="button" class="sidebar-reset-btn" id="btn-reset" aria-describedby="tip-reset">Reset data</button>
+            <span class="tip-pop" id="tip-reset" role="tooltip">Clear all entered numbers, checkmarks, and notes and restore the starting baselines (asks to confirm first).</span>
+          </span>
+        </div>
+        <div class="sidebar-updated" id="last-updated-label">Starting baselines</div>
+      </div>
     </aside>
 
     <!-- ================= Main ================= -->
     <main class="main">
+      <div class="print-meta" id="print-meta"></div>
       <div class="topbar">
         <strong id="crumb-name">Overview</strong>
         <span class="spacer"></span>
         <span class="badge-util">goal: +30% options · −25% emissions by 2030</span>
-        <button class="btn small" onclick="window.print()">Print / PDF</button>
+        <span class="tip-wrap">
+          <button class="btn small" id="btn-export" type="button" aria-describedby="tip-export">Save backup</button>
+          <span class="tip-pop" id="tip-export" role="tooltip">Your edits are saved only in this browser. Download a backup file (.json) to keep a copy or share your latest progress with a teammate.</span>
+        </span>
+        <span class="tip-wrap">
+          <button class="btn small" id="btn-import" type="button" aria-describedby="tip-import">Load backup</button>
+          <span class="tip-pop" id="tip-import" role="tooltip">Pick a previously saved backup file (.json) to restore your progress or load updates shared by a teammate.</span>
+        </span>
+        <input type="file" id="import-file" accept=".json,application/json" class="hidden" />
+        <button class="btn small" type="button" onclick="window.print()">Print / PDF</button>
       </div>
 
       <div class="container">
@@ -62,12 +81,35 @@
     </main>
   </div>
 
+  <!-- Vendor detail slide-over drawer -->
+  <div class="drawer-backdrop hidden" id="vendor-drawer-backdrop" aria-hidden="true">
+    <aside class="drawer" id="vendor-drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title"></aside>
+  </div>
+
+  <!-- Reset confirmation modal -->
+  <div class="modal-backdrop hidden" id="reset-modal-backdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="reset-modal-title">
+      <h3 id="reset-modal-title">Reset all dashboard data?</h3>
+      <div class="m-body">
+        <p style="margin:0 0 10px">This will clear all recorded vendor shares, participation statuses, roadmap checkmarks, progress notes, and emissions numbers in this browser, returning everything to the original starting baselines.</p>
+        <p style="margin:0;color:var(--muted);font-size:13px">Tip: click <strong>Save backup</strong> first if you might want to restore these numbers later.</p>
+      </div>
+      <div class="m-actions">
+        <button type="button" class="btn" id="reset-cancel">Cancel</button>
+        <button type="button" class="btn danger" id="reset-confirm">Reset to baselines</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div class="toast hidden" id="app-toast" role="status" aria-live="polite"></div>
+
   <script src="lib/chart.umd.min.js"></script>
-  <script src="js/vendor-data.js"></script>
-  <script src="js/emission-data.js"></script>
-  <script src="js/data.js"></script>
-  <script src="js/calc.js"></script>
-  <script src="js/charts.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/vendor-data.js?v=6"></script>
+  <script src="js/emission-data.js?v=6"></script>
+  <script src="js/data.js?v=6"></script>
+  <script src="js/calc.js?v=6"></script>
+  <script src="js/charts.js?v=6"></script>
+  <script src="js/app.js?v=8"></script>
 </body>
 </html>

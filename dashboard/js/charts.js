@@ -36,7 +36,7 @@ const Charts = (() => {
   function build(id, config) {
     const el = document.getElementById(id);
     if (!el) return;
-    const base = {
+    const baseOptions = {
       responsive: true,
       maintainAspectRatio: false,
       plugins: {
@@ -44,7 +44,15 @@ const Charts = (() => {
         tooltip: { enabled: true }
       }
     };
-    const merged = { ...config, options: { ...base.options, ...(config.options || {}) } };
+    const mergedOptions = {
+      ...baseOptions,
+      ...(config.options || {}),
+      plugins: {
+        ...baseOptions.plugins,
+        ...((config.options && config.options.plugins) || {})
+      }
+    };
+    const merged = { ...config, options: mergedOptions };
     const ctx = el.getContext && el.getContext('2d');
     if (!ctx) return;
     registry[id] = { el, chart: new Chart(ctx, merged) };
@@ -53,14 +61,17 @@ const Charts = (() => {
   function upsert(id, config) {
     const el = document.getElementById(id);
     if (!el) return null;
-    // if a chart exists but its canvas was re-rendered/replaced, rebuild on the new canvas
     if (registry[id] && registry[id].el !== el) {
       try { registry[id].chart.destroy(); } catch (e) { /* ignore */ }
       delete registry[id];
     }
     if (registry[id]) {
       registry[id].chart.data = config.data;
-      registry[id].chart.options = config.options;
+      registry[id].chart.options = {
+        responsive: true,
+        maintainAspectRatio: false,
+        ...(config.options || {})
+      };
       registry[id].chart.update();
       return registry[id].chart;
     }

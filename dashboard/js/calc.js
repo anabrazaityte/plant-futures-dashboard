@@ -7,7 +7,7 @@
 
 const Calc = (() => {
 
-  const { GOALS, VENDORS } = DATA;
+  const { GOALS, VENDORS, VENDOR_MILESTONES } = DATA;
 
   const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 
@@ -40,20 +40,74 @@ const Calc = (() => {
   /* Plant-based = vegan only (vegan dishes are always vegetarian; vegetarian
      is not plant-based). Baseline and current share are measured on vegan share. */
 
-  function institutionStats(current) { // current = { vendorId: plantSharePercent }
+  function institutionStats(current, vendorMeta) { // current = { vendorId: plantSharePercent }
     let sum = 0, plantSum = 0, vegSum = 0, n = VENDORS.length;
+    let partSum = 0, partBaseSum = 0, participatingCount = 0, discussionCount = 0, notParticipatingCount = 0;
     VENDORS.forEach(v => {
       const cur = current && current[v.id] != null ? Number(current[v.id]) : (v.veganShare != null ? v.veganShare : 0);
-      sum += clamp(cur, 0, 100);
-      plantSum += v.veganShare != null ? v.veganShare : 0;
+      const clamped = clamp(cur, 0, 100);
+      const base = v.veganShare != null ? v.veganShare : 0;
+      sum += clamped;
+      plantSum += base;
       vegSum += v.vegShare != null ? v.vegShare : 0;
+      const status = (vendorMeta && vendorMeta[v.id] && vendorMeta[v.id].status) || 'participating';
+      if (status === 'not_participating') {
+        notParticipatingCount += 1;
+      } else if (status === 'discussion') {
+        discussionCount += 1;
+      } else {
+        participatingCount += 1;
+        partSum += clamped;
+        partBaseSum += base;
+      }
     });
     return {
       currentShare: n ? sum / n : 0,
-      baselineShare: n ? plantSum / n : 0,     // plant-based baseline = vegan menu share
+      baselineShare: n ? plantSum / n : 0,     // plant-based baseline = vegan menu share (all vendors)
       veganBaseline: n ? plantSum / n : 0,
-      vegBaseline: n ? vegSum / n : 0           // context only (not plant-based)
+      vegBaseline: n ? vegSum / n : 0,         // context only (not plant-based)
+      participatingCount,
+      discussionCount,
+      notParticipatingCount,
+      participatingShare: participatingCount ? partSum / participatingCount : 0,
+      participatingBaseline: participatingCount ? partBaseSum / participatingCount : 0
     };
+  }
+
+  /* ---------------- per-vendor roadmap milestones ---------------- */
+
+  function milestonesForVendor(v) {
+    const track = v.track === 'coffee' ? 'coffee' : 'restaurant';
+    return (VENDOR_MILESTONES || []).filter(m => m.tracks.includes(track));
+  }
+
+  function vendorProgress(v, meta) {
+    const list = milestonesForVendor(v);
+    const ms = (meta && meta.milestones) || {};
+    const done = list.filter(m => !!ms[m.id]).length;
+    const total = list.length;
+    return { done, total, pct: total ? (done / total * 100) : 0 };
+  }
+
+  function vendorMilestoneCounts(vendorMeta) {
+    const counts = {};
+    (VENDOR_MILESTONES || []).forEach(m => { counts[m.id] = 0; });
+    VENDORS.forEach(v => {
+      const ms = (vendorMeta && vendorMeta[v.id] && vendorMeta[v.id].milestones) || {};
+      milestonesForVendor(v).forEach(m => {
+        if (ms[m.id]) counts[m.id] = (counts[m.id] || 0) + 1;
+      });
+    });
+    return counts;
+  }
+
+  /* ---------------- food footprint tiers ---------------- */
+
+  function impactTier(totalKg) {
+    if (totalKg >= 15) return { label: 'Very high', cls: 'red' };
+    if (totalKg >= 5)  return { label: 'High',      cls: 'amber' };
+    if (totalKg >= 2)  return { label: 'Moderate',  cls: 'forest' };
+    return { label: 'Low', cls: 'green' };
   }
 
   /* ---------------- roadmap KPI progress ---------------- */
@@ -76,7 +130,8 @@ const Calc = (() => {
   return {
     clamp, optionsTargetShare, optionsProgress,
     emissionsTarget, emissionsProgress,
-    institutionStats, kpiPct, avgPct
+    institutionStats, milestonesForVendor, vendorProgress, vendorMilestoneCounts,
+    impactTier, kpiPct, avgPct
   };
 })();
 
